@@ -6,7 +6,7 @@ public math/code corpora, so benchmark questions can leak in.  This writes one
 ``<task>_test.jsonl`` per requested task, each line ``{"task": ..., "question": ...}``,
 using the same Hugging Face datasets lm-eval loads for those tasks.
 
-    python train_scripts/dump_eval_questions.py --tasks gsm8k,math --output-dir /path/eval_questions
+    python data/scripts/dump_eval_questions.py --tasks gsm8k,math --output-dir /path/eval_questions
 
 Tasks: gsm8k (test), math (EleutherAI/hendrycks_math, all 7 subjects, test),
 ifeval (google/IFEval prompts), humaneval (openai_humaneval prompts),

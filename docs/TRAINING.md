@@ -23,21 +23,23 @@ QWEN3_8B=Qwen/Qwen3-8B OUT=models/qwen3_8b_triad_base bash scripts/prepare_base.
 
 ## 3. Data
 
-Download the conversations from
-[`GaTech-EIC/Qwen3-8B-TriAD-Dataset`](https://huggingface.co/datasets/GaTech-EIC/Qwen3-8B-TriAD-Dataset) and pack them
-into 2,048-token sequences. See [`data/README.md`](../data/README.md) for how the conversations were built.
+`split_conversations.py` downloads
+[`GaTech-EIC/Qwen3-8B-TriAD-Dataset`](https://huggingface.co/datasets/GaTech-EIC/Qwen3-8B-TriAD-Dataset) and writes the
+JSONL parts below; `pack.sh` packs them into 2,048-token sequences. See [`data/README.md`](../data/README.md) for how the conversations were built.
 The packed stage-1 sequences can also be downloaded directly with `python data/scripts/fetch_packed.py data/triad_packed`;
 stage 2 is built from the locally packed parts below.
 
 ```bash
+python data/scripts/split_conversations.py data/conversations
+
 # Stage 1: the three parts are packed separately, then merged (data / oci / chat).
-bash data/pack.sh base_and_perfectblend_mathcode.jsonl packed/data models/qwen3_8b_triad_base
-bash data/pack.sh opencodeinstruct.jsonl               packed/oci  models/qwen3_8b_triad_base
-bash data/pack.sh perfectblend_chat.jsonl              packed/chat models/qwen3_8b_triad_base
+bash data/pack.sh data/conversations/base_and_perfectblend_mathcode.jsonl packed/data models/qwen3_8b_triad_base
+bash data/pack.sh data/conversations/opencodeinstruct.jsonl               packed/oci  models/qwen3_8b_triad_base
+bash data/pack.sh data/conversations/perfectblend_chat.jsonl              packed/chat models/qwen3_8b_triad_base
 python data/scripts/merge_packed.py data/triad_packed data=packed/data oci=packed/oci chat=packed/chat
 
 # Stage 2: re-weighted mix of the stage-1 sequences plus one extra pass of the base-set code rows.
-bash data/pack.sh base_code.jsonl packed/v2code models/qwen3_8b_triad_base
+bash data/pack.sh data/conversations/base_code.jsonl packed/v2code models/qwen3_8b_triad_base
 python data/scripts/build_stage2_mix.py data/triad_packed packed/v2code packed/stage2
 ```
 

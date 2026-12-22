@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan F step 2: extra HumanEval/MBPP decontamination of exporter-filtered OCI rows, then cap.
+"""Extra HumanEval/MBPP decontamination of exporter-filtered OCI rows, then cap.
 Drops a row if its first user turn (a) shares a word 10-gram with any HumanEval prompt or MBPP problem text, or
 (b) mentions a distinctive HumanEval entry point / MBPP function name (contains '_' and >= 10 chars) as a whole word.
 Then keeps a seeded random sample of at most CAP rows (original order preserved).

@@ -62,7 +62,7 @@ Each cell is speedup / τ. Under multi-request serving (B = 1 to 16 on one H200)
 | Directory | What it is |
 |---|---|
 | [`train/`](train) | Two-stage training on 4 GPUs (DeepSpeed ZeRO-2, built on LMFlow). Stage 1 is anchor cross-entropy; stage 2 is NLD distribution matching against the frozen target, with training-time drafter sampling. |
-| [`data/`](data) | Scripts that build the training data: prompt collection, response regeneration with Qwen3-8B, 13-gram decontamination, mixing, and packing into 2,048-token sequences. |
+| [`data/`](data) | Scripts that build the training data: prompt collection, 13-gram decontamination, mixing, and packing into 2,048-token sequences. |
 | [`eval/`](eval) | Evaluation: end-to-end speed (tok/s, speedup, draft/verify time), τ, first-rejection positions, and multi-concurrency throughput for AR, TriAD, DFlash-b16 and EAGLE-3. |
 | [`scripts/`](scripts) | One-command entry points for every step below. |
 
@@ -107,7 +107,7 @@ Each run writes `run.json`, `requests.jsonl` and `summary.json`. The summary rep
 | Table 2: speed and τ on seven tasks, T=0 and T=1 | `bash scripts/eval_table2.sh` (warm-up + one run per method and temperature) |
 | Table 2 with the paper's protocol (3 repeats, best repeat reported) | `REPEATS=3 bash scripts/eval_table2.sh` |
 | Print the Table 2 layout from any results directory | `python scripts/summarize_table2.py results/table2` |
-| Multi-concurrency (B = 1, 2, 4, 8, 16) | `bash scripts/eval_concurrency.sh` |
+| Multi-concurrency (B = 1, 2, 4, 8, 16) | `BASE=… TRIAD=… DFLASH=… BUNDLE=bundle.json TASK=gsm8k bash scripts/eval_concurrency.sh` (local model directories; [how to write `bundle.json`](eval/docs/WORKLOAD.md)) |
 | Training base: Qwen3-8B plus the mask token | `bash scripts/prepare_base.sh` |
 | Stage 1: CE, 20K steps | `bash scripts/train_stage1.sh` |
 | Stage 2: NLD, 10K steps from stage-1 step 20K | `bash scripts/train_stage2.sh` |

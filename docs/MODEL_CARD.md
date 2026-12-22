@@ -65,7 +65,7 @@ There are two stages on 4 GPUs, with a global batch of 256 × 2,048 tokens and a
 @misc{liu2026triad,
   title         = {TriAD: A Tri-Mode Autoregressive-Diffusion Language Model},
   author        = {Yong Liu and Yeonjoon Jung and Xiaoyou Wu and Yuxuan Lou and
-                   Scott Hoang and Ajay Jaiswal and Faith Ilhan and Han-byul Kim and
+                   Duc Hoang and Ajay Jaiswal and Fatih Ilhan and Han-Byul Kim and
                    Lauren Hannah and Richa Dixit and Minsik Cho and Cho-Jui Hsieh and
                    Yingyan Celine Lin},
   year          = {2026},

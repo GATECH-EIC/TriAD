@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Plan G step 3: extra decontamination of the exporter-filtered chat rows against MT-Bench (both turns) and IFEval
-(word 10-gram on the user prompt), then a character budget so chat ends at <= TARGET share of the final G mixture.
+"""Extra decontamination of the exporter-filtered chat rows against MT-Bench (both turns) and IFEval
+(word 10-gram on the user prompt), then a character budget so chat ends at <= TARGET share of the stage-1 mixture.
 Only perfectblend_ultrachat is subsampled (seeded) if the budget is exceeded; lmsys-arena and AutoIF are kept whole.
-Usage: chat_decon_cap.py IN_JSONL OUT_JSONL F_MANIFEST_JSON TARGET_SHARE SEED EVAL_JSONL..."""
+Usage: chat_decon_cap.py IN_JSONL OUT_JSONL BASE_CHARS_JSON TARGET_SHARE SEED EVAL_JSONL..."""
 import json, re, sys, random, collections
 inp, out, fman, target, seed = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), int(sys.argv[5]); evals = sys.argv[6:]
 def grams(t, n=10):

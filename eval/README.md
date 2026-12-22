@@ -72,7 +72,7 @@ Each run creates a **new** directory: `run.json` (configuration, device and reso
 python -m unittest discover -s tests -v
 ```
 
-Tests use tiny local models; the Triton test needs a compatible GPU. Weights and upstream datasets are **not** distributed here. The DFlash implementation is derived from [Z Lab's DFlash](https://github.com/z-lab/dflash) (MIT); the EAGLE-3 head and tree logic adapt [SafeAI Lab's EAGLE](https://github.com/SafeAILab/EAGLE) (Apache-2.0). See [LICENSE](LICENSE) and [EAGLE notice](third_party/EAGLE-NOTICE). Model and dataset terms apply separately to their respective assets.
+Tests use tiny local models; the Triton test needs a compatible GPU. Weights and upstream datasets are **not** distributed here. The DFlash implementation is derived from [Z Lab's DFlash](https://github.com/z-lab/dflash) (MIT); the EAGLE-3 head and tree logic adapt [SafeAI Lab's EAGLE](https://github.com/SafeAILab/EAGLE) (Apache-2.0). See [LICENSE](../LICENSE) and [EAGLE notice](third_party/EAGLE-NOTICE). Model and dataset terms apply separately to their respective assets.
 
 ## The TriAD draft
 

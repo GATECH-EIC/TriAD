@@ -157,7 +157,7 @@ def training_environment(environment):
         "LEARNING_RATE": "1e-4", "MAX_STEPS": "500", "WARMUP_STEPS": "50",
         "LR_SCHEDULER_TYPE": "constant_with_warmup", "SAVE_STEPS": "50",
         "SAVE_TOTAL_LIMIT": "5",
-        "DEEPSPEED_CONFIG": str(ROOT / "configs/ds_config_zero2_no_offload.json"),
+        "DEEPSPEED_CONFIG": str(ROOT / "configs/ds_zero2.json"),
         "RUN_NAME": run_tag,
     }
     for key, value in defaults.items():
@@ -192,13 +192,13 @@ def prepare(environment):
         draft_gap_parallel_attention=env.get("DRAFT_GAP_PARALLEL_ATTENTION", "0") == "1",
         draft_gap_parallel_ffn_sum=env.get("DRAFT_GAP_PARALLEL_FFN_SUM", "0") == "1",
         draft_position_loss_gamma=float(env.get("DRAFT_POSITION_LOSS_GAMMA", "0") or 0),
-        # Stage-two NLD distillation (2026-10-29): LK + CE against the frozen AR teacher's argmax,
+        # Stage-two NLD distillation: LK + CE against the frozen AR teacher's argmax,
         # on the accepted prefix + first rejection; replaces the dataset-label CE.
         draft_nld_distill=env.get("DRAFT_NLD_DISTILL", "0") == "1",
         draft_nld_temperature=float(env.get("DRAFT_NLD_TEMPERATURE", "3")),
         draft_nld_top_k=int(env.get("DRAFT_NLD_TOP_K", "200")),
         draft_nld_eta=float(env.get("DRAFT_NLD_ETA", "0.5")),
-        # Paper-style rollout (2026-11-08): the AR re-scores the student's own (90% sampled) drafts.
+        # Training-time drafter sampling: the AR re-scores the student's own (90% sampled) drafts.
         draft_nld_rollout=env.get("DRAFT_NLD_ROLLOUT", "0") == "1",
         draft_nld_sample_prob=float(env.get("DRAFT_NLD_SAMPLE_PROB", "0.9")),
         draft_nld_draft_temperature=float(env.get("DRAFT_NLD_DRAFT_TEMPERATURE", "1")),

@@ -9,7 +9,7 @@ description = "Reproducible batch-one Qwen3 inference with TriAD, DFlash and EAG
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND Apache-2.0"
-license-files = ["LICENSE", "third_party/EAGLE-LICENSE", "third_party/EAGLE-NOTICE"]
+license-files = ["third_party/DFLASH-LICENSE", "third_party/EAGLE-LICENSE", "third_party/EAGLE-NOTICE"]
 dependencies = ["torch==2.13.0", "triton==3.7.1", "transformers==5.15.0", "huggingface-hub>=1.27,<2", "safetensors>=0.7", "pyarrow>=16"]
 
 [project.scripts]

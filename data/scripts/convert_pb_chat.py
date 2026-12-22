@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Plan G: PerfectBlend (Qwen3-8B regen) chat / instruction-following rows -> exporter rollout format (FIRST TURN ONLY).
-Kept sources (mapped through mlabonne/open-perfectblend row index = regen id, as in convert_pb.py):
+"""PerfectBlend (Qwen3-8B regen) chat / instruction-following rows -> exporter rollout format (FIRST TURN ONLY).
+Kept sources (mapped through mlabonne/open-perfectblend row index = regen id, as in convert_pb_mathcode.py):
   ultrachat_200k_sft -> perfectblend_ultrachat, lmsys-arena-human-preference-55k -> perfectblend_lmsys_arena,
   AutoIF-instruct-61k -> perfectblend_autoif.   (ultrafeedback and everything math/code are skipped.)
 Multi-turn rows are cut to [system?, user, assistant] so the later user turns (written against ChatGPT's answers)

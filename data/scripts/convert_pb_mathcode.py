@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Plan D: PerfectBlend (Qwen3-8B regen) math+code rows -> exporter rollout format.
+"""PerfectBlend (Qwen3-8B regen) math+code rows -> exporter rollout format.
 
 Source of each regenerated row is recovered from mlabonne/open-perfectblend via its row index (DeepSpec's
 download_and_split assigns id = original index).  The first user turn is checked against the original row.
 Kept: MetaMathQA, orca-math (math) and UltraInteract_sft (code if the prompt asks for code, else math).
 Dropped: evol-codealpaca (same prompts as v2 evol), chat/instruction sources, rows with status != success.
-Usage: convert_pb.py REGEN_JSONL OUT_JSONL
+Usage: convert_pb_mathcode.py REGEN_JSONL OUT_JSONL
 """
 import json, sys
 from collections import Counter

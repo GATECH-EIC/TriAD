@@ -807,8 +807,9 @@ class Fast_dLLM_QwenDecoderLayer(GradientCheckpointingLayer):
         # attends from this layer's input (its own norm, attention and K/V
         # slot); both outputs join the residual before this layer's MLP.
         parallel_attention = kwargs.pop("parallel_attention", None)
-        # draft_gap_parallel_ffn_sum (arm TPLM8G): both attentions on the same input as above, then ONE FFN
-        # (self.merged_mlp: the two layers' FFN weights summed, their post-attention norm weights folded in).
+        # draft_gap_parallel_ffn_sum: the TriAD layer pair (L, L+1).  The two attentions run one after the other,
+        # then ONE FFN (self.merged_mlp = layer L+1's FFN, plus LoRA) after self.merged_norm; layer L's FFN is
+        # skipped.  The config key keeps its historical name so that existing checkpoints still load.
         parallel_ffn_sum = kwargs.pop("parallel_ffn_sum", False)
         residual = hidden_states
         hidden_states = self.input_layernorm(hidden_states)
@@ -826,7 +827,7 @@ class Fast_dLLM_QwenDecoderLayer(GradientCheckpointingLayer):
         )
         if parallel_attention is not None and parallel_ffn_sum:
             partner = parallel_attention
-            # arm TPLM8Gseq: SEQUENTIAL pair -- layer L+1's attention reads x + a_L (layer L's FFN skipped)
+            # layer L+1's attention reads x + a_L (layer L's FFN is skipped)
             partner_attn = partner.self_attn(
                 hidden_states=partner.input_layernorm(residual + hidden_states),
                 attention_mask=attention_mask,
@@ -967,7 +968,7 @@ class Fast_dLLM_QwenModel(Fast_dLLM_QwenPreTrainedModel):
             self._draft_gap_parallel_ffn_sum = True
             for partner in sorted(self._draft_gap_parallel_layers):
                 self.layers[partner - 1].merged_mlp = Fast_dLLM_QwenMLP(config)
-                # trainable norm of the merged FFN (arm TPLM8Gsec)
+                # trainable norm before the pair's FFN
                 self.layers[partner - 1].merged_norm = Fast_dLLM_QwenRMSNorm(config.hidden_size, eps=config.rms_norm_eps)
             self._merged_mlp_ready = False
         # Every decoder layer by index (a plain list, not registered): inference
@@ -1371,33 +1372,23 @@ def _base_weight(module):
     return getattr(module, "base_layer", module).weight
 
 
-# arm TPLM8Gavg (2026-12-08, user request): AVERAGE instead of SUM -- gate, up and down of the merged FFN
-# are all (W_L*g_L + W_{L+1}*g_{L+1}) / 2 resp. (D_L + D_{L+1}) / 2. Still a single FFN weight set.
-FFN_MERGE_SCALE = 0.5
-# arm TPLM8Gsec (2026-12-09, user request): trainable norm before the merged FFN
-FFN_NORM_MODE = 'second_train'
-
-
 @torch.no_grad()
 def _build_merged_mlps(model):
-    """Fill every layers[L].merged_mlp / merged_norm from layers L and L+1 (arm TPLM8Gseq, mode second_train, sequential attentions)."""
+    """Fill every pair's merged_mlp / merged_norm from layer L+1: its FFN weights and its post-attention norm."""
     for partner in sorted(model._draft_gap_parallel_layers):
         mine, other = model._draft_full_layers[partner - 1], model._draft_full_layers[partner]
         merged = mine.merged_mlp
         norm = mine.merged_norm
         if hasattr(norm, "modules_to_save") or hasattr(norm, "original_module"):
             raise RuntimeError("merged_norm is already PEFT-wrapped: merged FFNs must be built in from_pretrained")
-        g_mine = mine.post_attention_layernorm.weight.float()[None, :]
         g_other = other.post_attention_layernorm.weight.float()[None, :]
         for name in ("gate_proj", "up_proj"):
             target = _base_weight(getattr(merged, name))
-            w_mine = _base_weight(getattr(mine.mlp, name)).float()
             w_other = _base_weight(getattr(other.mlp, name)).float()
-            # FFN_NORM_MODE == "second_train": layer L+1's FFN weights as they are (no norm folding)
             target.copy_(w_other)
         _base_weight(merged.down_proj).copy_(_base_weight(other.mlp.down_proj).float())
         norm.weight.copy_(g_other[0])  # layer L+1's post-attention norm weight; trainable (modules_to_save)
-    print(f"[TPLM8Gseq] merged FFNs built: FFN_MERGE_SCALE={FFN_MERGE_SCALE} FFN_NORM_MODE={FFN_NORM_MODE}", flush=True)
+    print(f"[TriAD] built the FFN and norm of {len(model._draft_gap_parallel_layers)} layer pairs", flush=True)
     model._merged_mlp_ready = True
 
 
