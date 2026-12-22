@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+outputs/
+results/
+models/
+*.safetensors
+
+# downloaded / locally packed training data
+data/triad_packed/

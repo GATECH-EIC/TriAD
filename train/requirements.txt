@@ -1,0 +1,13 @@
+# Training environment used for the paper (Python 3.10, CUDA GPUs with bf16).
+torch==2.7.0
+transformers==4.53.1
+peft==0.20.0
+deepspeed==0.19.2
+accelerate==1.14.0
+datasets==5.0.1
+tokenizers==0.21.4
+safetensors==0.8.0
+triton==3.3.0
+numpy==1.24.4
+evaluate==0.4.6
+sentencepiece==0.2.2

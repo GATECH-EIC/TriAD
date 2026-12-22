@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "triad-benchmark"
+version = "0.1.0"
+description = "Reproducible batch-one Qwen3 inference with TriAD, DFlash and EAGLE-3"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "third_party/EAGLE-LICENSE", "third_party/EAGLE-NOTICE"]
+dependencies = ["torch==2.13.0", "triton==3.7.1", "transformers==5.15.0", "huggingface-hub>=1.27,<2", "safetensors>=0.7", "pyarrow>=16"]
+
+[project.scripts]
+triad-eval = "triad_eval.__main__:main"
+triad-eval-concurrency = "triad_eval.conc:main"
+# aliases kept for existing scripts
+triad-bench = "triad_eval.__main__:main"
+triad-conc = "triad_eval.conc:main"
+
+[tool.setuptools.packages.find]
+include = ["triad_eval*"]
+
+[tool.setuptools.package-data]
+triad_eval = ["data/*.json"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

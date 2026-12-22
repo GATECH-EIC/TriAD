@@ -1,0 +1,52 @@
+{
+  "artifact_type": "fast_dllm_tokenized_grouped_dataset",
+  "complete": true,
+  "dataset": {
+    "columns": [
+      "input_ids",
+      "attention_mask",
+      "labels"
+    ],
+    "fingerprint": "45b6ac862e9babcb",
+    "num_rows": 734253,
+    "sequence_length": 2048,
+    "validation_samples": 32
+  },
+  "format_version": 1,
+  "model": {
+    "model_name_or_path": "Qwen/Qwen3-8B + |<MASK>| (scripts/prepare_base.sh)",
+    "model_revision": "main"
+  },
+  "preprocessing": {
+    "bd_size": 32,
+    "block_size": 2048,
+    "conversation_template": "qwen3",
+    "disable_group_texts": false,
+    "group_texts_batch_size": 1000,
+    "mdm": true,
+    "pad_mask_token": true,
+    "train_on_prompt": false
+  },
+  "source_path": "GaTech-EIC/Qwen3-8B-TriAD-Dataset-Packed-2048",
+  "tokenizer": {
+    "class": "transformers.models.qwen2.tokenization_qwen2_fast.Qwen2TokenizerFast",
+    "length": 151670,
+    "mask_token_id": 151669,
+    "model_max_length": 131072,
+    "name_or_path": "Qwen/Qwen3-8B + |<MASK>| (scripts/prepare_base.sh)",
+    "padding_side": "right",
+    "special_token_ids": {
+      "additional_special_tokens_ids": [
+        151669
+      ],
+      "bos_token_id": null,
+      "cls_token_id": null,
+      "eos_token_id": 151645,
+      "pad_token_id": 151643,
+      "sep_token_id": null,
+      "unk_token_id": null
+    },
+    "truncation_side": "right",
+    "vocab_sha256": "7b4695dc869d2ff2143f4e84f03b358e699eba68ec8a9cc71a6971659d3c2c7e"
+  }
+}

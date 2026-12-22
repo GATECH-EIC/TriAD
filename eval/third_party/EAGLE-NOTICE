@@ -1,0 +1,8 @@
+EAGLE3 architecture and proposal algorithm adapted in triad_bench (EAGLE-3 implementation).
+Copyright 2025 SafeAI Lab (SAIL).
+Upstream: https://github.com/SafeAILab/EAGLE
+Pinned commit: cb7e0841fe0c206c6ed74a197ad5e2a1f13f5a2b
+Sources: eagle/model/cnets.py and eagle/model/modeling_qwen3_kv.py.
+Licensed under Apache License, Version 2.0; see EAGLE-LICENSE.
+Modifications: stable KV buffers, SDPA attention, padded teacher graph, fixed
+beam graph, explicit teacher cache commit, and standalone tree metadata.

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TriAD — A Tri-Mode Autoregressive-Diffusion Language Model</title>
+  <meta name="description" content="TriAD serves AR generation, standalone diffusion, and lossless self-speculative decoding from one frozen AR backbone with switchable low-rank adapters.">
+  <meta property="og:title" content="TriAD: A Tri-Mode Autoregressive-Diffusion Language Model">
+  <meta property="og:description" content="One frozen AR backbone. Three ways to decode. 5.47× lossless decode speedup on Qwen3-8B.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261220c">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="revealed">
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#hero" aria-label="TriAD home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="6" r="4.2" class="bm-ar"/>
+      <circle cx="6" cy="24" r="4.2" class="bm-diff"/>
+      <circle cx="26" cy="24" r="4.2" class="bm-spec"/>
+      <path d="M16 10.5 L8.4 20.3 M16 10.5 L23.6 20.3 M10.4 24 H21.6" class="bm-edge"/>
+    </svg>
+    <span>TRIAD</span>
+  </a>
+  <div class="affils" aria-label="Author affiliations">
+    <span class="affil" data-logo="gatech.png">Georgia Tech</span>
+    <span class="affil" data-logo="apple.svg">Apple</span>
+    <span class="affil" data-logo="nus.png">NUS</span>
+    <span class="affil" data-logo="ucla.svg">UCLA</span>
+  </div>
+  <nav class="topnav" aria-label="Main navigation">
+    <a href="https://arxiv.org/abs/2612.29567" class="nav-link">Paper <span aria-hidden="true">↗</span></a>
+    <a href="https://hf.co/collections/GaTech-EIC/triad" class="nav-link">Models <span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/GATECH-EIC/TriAD" class="nav-btn">Code <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<section id="hero" class="hero is-after" aria-label="TriAD">
+
+  <div class="hero-after">
+    <p class="kicker mono">ONE BACKBONE. THREE WAYS TO DECODE.</p>
+    <h1 class="title"><span class="red">Tri</span>AD.</h1>
+    <p class="subtitle">A <em>tri</em>-mode <em>a</em>utoregressive–<em>d</em>iffusion language model.</p>
+
+    <div class="panel demo" id="roles-demo">
+      <div class="demo-head">
+        <div>
+          <h2 class="demo-title">One backbone, two roles.</h2>
+          <p class="demo-sub">The same frozen weights draft with adapters on and verify with adapters off.</p>
+        </div>
+        <div class="controls">
+          <button class="btn" id="roles-pause" type="button">Pause</button>
+        </div>
+      </div>
+      <div class="roles-scroll"><div class="roles-svg" id="roles-svg"></div></div>
+      <p class="roles-cap" id="roles-cap" aria-live="polite"></p>
+      <p class="fine mono">Based on panel (a) of the paper's architecture figure, with the two roles drawn as one backbone used twice. In this example the first three draft tokens match (α = 3).</p>
+    </div>
+
+    <div class="panel demo" id="tr-demo">
+      <div class="demo-head">
+        <div>
+          <h2 class="demo-title">TriAD: draft shallow, verify with the full model.</h2>
+          <p class="demo-sub">The draft path reads the AR model's KV cache and skips most of the model's weights.</p>
+        </div>
+        <div class="controls">
+          <button class="btn btn-red" id="tr-play" type="button">Play</button>
+          <button class="btn" id="tr-replay" type="button">Replay</button>
+        </div>
+      </div>
+      <ol class="tr-steps" id="tr-steps" role="list" aria-label="The stages of TriAD decoding">
+        <li data-st="prefill"><b>Prefill</b><span class="mono">AR&nbsp;backbone ·&nbsp;once</span><p>The AR backbone runs the prompt and writes the KV cache.</p></li>
+        <li data-st="draft"><b>Draft</b><span class="mono">draft&nbsp;path ·&nbsp;g&nbsp;=&nbsp;1</span><p>One shallow pass proposes the next 16 tokens from the anchor and 15 masks.</p></li>
+        <li data-st="verify"><b>Verify</b><span class="mono">AR&nbsp;backbone ·&nbsp;g&nbsp;=&nbsp;0</span><p>One full AR pass checks each proposal against the AR prediction.</p></li>
+        <li data-st="commit"><b>Commit</b><span class="mono">then back to Draft</span><p>The longest matching prefix is kept, plus one AR token: the next anchor.</p></li>
+      </ol>
+      <div class="tr-loop" id="tr-loop" aria-hidden="true"><span><i>next round</i></span></div>
+      <div class="tr-scroll"><div class="tr-svg" id="tr-svg"></div></div>
+      <p class="tr-hint mono">Scroll sideways to see all three columns.</p>
+      <div class="tr-phase" id="tr-phase"></div>
+      <p class="idea-caption" id="tr-caption"></p>
+      <div class="tr-legend">
+        <span><i class="lg-ar"></i>AR backbone layer (frozen, g = 0)</span>
+        <span><i class="lg-dr"></i>draft layer (g = 1)</span>
+        <span><i class="lg-pair"></i>layer pair (one draft stage)</span>
+        <span><i class="lg-lora"></i>LoRA adapter</span>
+        <span><i class="lg-skip"></i>skipped FFN</span>
+        <span><i class="lg-kv"></i>KV cache entry</span>
+        <span><i class="lg-kv0"></i>KV entry the draft does not read</span>
+        <span><i class="lg-w"></i>write</span>
+        <span><i class="lg-r"></i>read</span>
+      </div>
+      <div class="tr-legend">
+        <span><i class="lg-pr"></i>prompt token</span>
+        <span><i class="lg-tar"></i>AR token</span>
+        <span><i class="lg-anc"></i>anchor</span>
+        <span><i class="lg-msk"></i>mask</span>
+        <span><i class="lg-prop"></i>proposal</span>
+        <span><i class="lg-ok"></i>accepted proposal</span>
+        <span><i class="lg-rej"></i>discarded proposal</span>
+      </div>
+      <p class="fine mono">Based on panel (b) of the paper's architecture figure. Rows and colors follow the figure; layers 1–19 and 22–31 are folded into dotted rows, and the draft folds pairs (22, 23) to (30, 31) the same way. Every pass draws its boxes one by one. The draft path clears when the verification pass starts, and the AR backbone clears before the next round, while the KV cache stays. Verdicts are drawn under the proposals they check. Acceptance lengths are examples. Timing is illustrative and not to scale: a draft pass reads about 27% of the attention and FFN weights of a verification pass.</p>
+    </div>
+
+    <div class="hero-grid" id="demo">
+      <div class="panel race-panel">
+        <div class="panel-head">
+          <span class="mono tag"><i class="dot"></i>DECODING REPLAY</span>
+          <span class="mono tag right">QWEN3-8B · GREEDY · SAME OUTPUT</span>
+        </div>
+        <div class="race">
+          <div class="lane" id="lane-ar">
+            <div class="lane-head"><span class="lane-name">AR decoding</span><span class="mono lane-stat" id="stat-ar">0 passes · 0 tokens</span></div>
+            <div class="lane-body" id="body-ar"></div>
+          </div>
+          <div class="lane ours" id="lane-triad">
+            <div class="lane-head"><span class="lane-name"><span class="red">TriAD</span> self-speculative</span><span class="mono lane-stat" id="stat-triad">0 rounds · 0 tokens</span></div>
+            <div class="lane-body" id="body-triad"></div>
+            <div class="draft-row" id="draft-row" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="race-foot">
+          <div class="legend mono">
+            <span><i class="sw sw-ar"></i>token from AR decoding</span>
+            <span><i class="sw sw-draft"></i>draft proposal</span>
+            <span><i class="sw sw-acc"></i>accepted</span>
+            <span><i class="sw sw-ver"></i>AR token from the verifier</span>
+            <span><i class="sw sw-rej"></i>rejected</span>
+          </div>
+          <div class="race-controls">
+            <span class="mono race-result" id="race-result"></span>
+            <button class="btn" id="race-replay" type="button">Replay</button>
+          </div>
+        </div>
+        <p class="fine mono">Illustration. Timing follows the measured averages at T = 0 (τ = 7.88 tokens per round, 5.47× decode speedup on one H200 at batch size 1).</p>
+      </div>
+
+      <aside class="stats" aria-label="Headline results">
+        <h2 class="mono stats-label">LOSSLESS, AND FAST.</h2>
+        <article class="stat"><div class="stat-num"><span data-count="5.47">5.47</span><small>×</small></div><h3>Decode speedup over AR</h3><p class="mono">7 tasks · T = 0 · H200</p></article>
+        <article class="stat"><div class="stat-num"><span data-count="7.88">7.88</span></div><h3>Tokens committed per verification round</h3><p class="mono">vs 6.43 DFlash · 3.03 EAGLE-3</p></article>
+        <article class="stat"><div class="stat-num"><span data-count="19">19</span><small>×</small></div><h3>Fewer adaptation tokens than Nemotron-Labs-Diffusion</h3><p class="mono">15.7B vs 300B tokens</p></article>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<main id="content">
+
+<section class="section" id="overview">
+  <div class="sec-label"><span class="mono red">02 / OVERVIEW</span><span class="mono muted">LOW RANK FIRST. THEN THREE MODES.</span></div>
+  <h2 class="h2">Adds diffusion to a frozen AR model<br>with <em>switchable low-rank adapters</em>.</h2>
+
+  <div class="overview-rows">
+    <a class="ov-row" href="#finding"><span class="mono ov-num"><b>03</b> THE FINDING</span><p>Low-rank updates <em>recover the diffusion performance</em> of AR-derived diffusion models, even when direct SVD projection fails.</p></a>
+    <a class="ov-row" href="#modes"><span class="mono ov-num"><b>04</b> TRI-MODE</span><p>One gate selects the mode. With adapters off, TriAD <em>is</em> the original AR model. With adapters on, it drafts or diffuses.</p></a>
+    <a class="ov-row" href="#loop"><span class="mono ov-num"><b>05</b> SELF-SPECULATION</span><p>A shallow diffusion path drafts 16 tokens in one pass, reading the <em>context KV the frozen AR model already computed</em>. The frozen AR model verifies them.</p></a>
+    <a class="ov-row" href="#skipping"><span class="mono ov-num"><b>06</b> LAYER + FFN SKIPPING</span><p>Keep the last 16 layers and every attention sublayer. Skip <em>every other FFN</em>, which holds most of the weights.</p></a>
+  </div>
+</section>
+
+<section class="section" id="finding">
+  <div class="sec-label"><span class="mono red">03 / THE FINDING</span><span class="mono muted">DIFFUSION FITS IN A LOW-RANK UPDATE.</span></div>
+  <h2 class="h2">AR-to-diffusion updates are <em>low rank</em>,<br>once you let the factors train.</h2>
+  <div class="two-col">
+    <p class="lead">Compress the weight change ΔW between an AR model and its diffusion version with truncated SVD. Some checkpoints keep their scores; others collapse.</p>
+    <p class="body">We project six public AR-derived diffusion models onto rank-r updates, <span class="tex">\(W^{\mathrm{AR}} + P_r(\Delta W)\)</span>, without training. Instruct-to-instruct conversions retain most of their performance at rank 512. Base-to-base conversions collapse at low rank. Refining the SVD-initialized factors on 0.3B tokens closes the gap, with the AR weights frozen.</p>
+  </div>
+
+  <div class="finding-pair">
+    <div class="panel demo">
+      <div class="demo-head">
+        <div>
+          <h3 class="demo-title">Training-free SVD projection.</h3>
+          <p class="demo-sub">Retention depends on the checkpoint.</p>
+        </div>
+        <div class="seg" role="tablist" id="svd-filter">
+          <button class="seg-btn is-on" data-kind="all" role="tab">All</button>
+          <button class="seg-btn" data-kind="instruct" role="tab">Instruct → Instruct</button>
+          <button class="seg-btn" data-kind="base" role="tab">Base → Base</button>
+        </div>
+      </div>
+      <div class="chart-wrap" id="svd-chart"></div>
+      <p class="fine mono">Average of HumanEval, MBPP, GSM8K and MATH-500 (%). Dashed marker: uncompressed diffusion model. Hover a line to highlight it.</p>
+    </div>
+
+    <div class="panel demo">
+      <div class="demo-head">
+        <div>
+          <h3 class="demo-title">SVD-initialized low-rank refinement.</h3>
+          <p class="demo-sub">Rank 128, 0.3B tokens, AR weights frozen.</p>
+        </div>
+        <div class="seg" role="tablist" id="refine-model">
+          <button class="seg-btn is-on" data-i="0" role="tab">Dream-7B-Base</button>
+          <button class="seg-btn" data-i="1" role="tab">Efficient-DLM 8B</button>
+        </div>
+      </div>
+      <div class="refine" id="refine-chart"></div>
+      <div class="legend mono"><span><i class="sw sw-svd"></i>SVD only</span><span><i class="sw sw-ref"></i>SVD + refinement</span><span><i class="sw sw-full"></i>Full diffusion</span></div>
+    </div>
+  </div>
+
+  <div class="takeaway"><span class="mono red">TAKEAWAY</span><p>Poor SVD retention does not rule out low-rank adaptation. Training the factors recovers most of the diffusion performance while <strong>the AR model stays exactly as it was</strong>. TriAD builds on this.</p></div>
+</section>
+
+<section class="section" id="modes">
+  <div class="sec-label"><span class="mono red">04 / TRI-MODE</span><span class="mono muted">ONE GATE. THREE MODES.</span></div>
+  <h2 class="h2"><em>Switch</em> modes without touching<br>the AR weights.</h2>
+  <div class="two-col">
+    <p class="lead">Every adapted matrix carries a gate. Turn it off and TriAD runs the original model. Turn it on and the same backbone drafts or diffuses.</p>
+    <p class="body">We train only the low-rank factors <span class="tex">\(B,A\)</span> and separate copies of the normalization parameters: <span class="tex">\(W(g) = W^{\mathrm{AR}} + g\,BA,\; g\in\{0,1\}\)</span>. The mode also selects the attention pattern and the layer schedule. AR quality is preserved by construction, with no auxiliary AR loss.</p>
+  </div>
+
+  <div class="panel demo" id="mode-demo">
+    <div class="demo-head">
+      <div>
+        <h3 class="demo-title">One gate, three modes.</h3>
+        <p class="demo-sub">The gate decides whether the LoRA adapters are applied, and the mode sets the attention pattern.</p>
+      </div>
+    </div>
+    <div class="md-grid" id="md-grid"></div>
+    <div class="legend mono">
+      <span><i class="sw sw-frozen"></i>frozen AR sublayer (g = 0)</span>
+      <span><i class="sw sw-adapt"></i>adapted sublayer (g = 1)</span>
+      <span><i class="sw sw-skipmlp"></i>skipped FFN</span>
+      <span><i class="sw sw-off"></i>not executed</span>
+      <span><i class="sw md-sw-causal"></i>causal attention</span>
+      <span><i class="sw md-sw-bidir"></i>bidirectional attention</span>
+    </div>
+    <p class="fine mono">Attention patterns follow Figure 5 of the paper. Rows are queries and columns are keys.</p>
+  </div>
+</section>
+
+<section class="section" id="loop">
+  <div class="sec-label"><span class="mono red">05 / SELF-SPECULATION</span><span class="mono muted">DRAFT SHALLOW. READ DEEP. VERIFY EXACTLY.</span></div>
+  <h2 class="h2">A <em>shallow</em> draft that reads<br><em>full-depth</em> context.</h2>
+  <div class="two-col">
+    <p class="lead">The frozen AR model has already encoded the prefix at all 36 layers. The draft reuses that KV cache instead of recomputing it.</p>
+    <p class="body">Each round fills a window with the anchor and 15 masks. A 16-layer adapted path predicts all 16 positions in one forward pass, and each executed attention sublayer reads the context KV of its own AR layer. The frozen model then verifies the proposals in parallel and commits the longest matching prefix plus one AR token, so greedy outputs match AR decoding.</p>
+  </div>
+
+  <div class="panel demo" id="loop-demo">
+    <div class="demo-head">
+      <div>
+        <h3 class="demo-title" id="loop-title">One verification round.</h3>
+        <p class="demo-sub" id="loop-sub">Press play to walk through it.</p>
+      </div>
+      <div class="controls">
+        <button class="btn btn-red" id="loop-play" type="button">Play</button>
+        <button class="btn" id="loop-replay" type="button">Replay</button>
+      </div>
+    </div>
+
+    <div class="loop-steps mono" id="loop-steps"></div>
+
+    <div class="loop-stage">
+      <div class="loop-tokens" id="loop-tokens"></div>
+      <div class="loop-cols">
+        <div class="loop-col" id="col-ar">
+          <p class="mono col-head">AR BACKBONE <span class="lp-ar">g = 0 · 36 layers · frozen</span></p>
+          <div class="draft-stack ar-stack" id="ar-stack"></div>
+          <p class="mono col-foot">36 attention · 36 FFN sublayers</p>
+        </div>
+        <div class="loop-col" id="col-kv">
+          <p class="mono col-head">CONTEXT KV <span class="muted">per layer</span></p>
+          <div class="kv-stack" id="kv-stack"></div>
+          <p class="mono col-foot" id="kv-foot">persistent context KV</p>
+        </div>
+        <div class="loop-col" id="col-draft">
+          <p class="mono col-head">DRAFT PATH <span class="lp-dr">g = 1 · 16 layers</span></p>
+          <div class="draft-stack" id="draft-stack"></div>
+          <p class="mono col-foot">16 attention · 8 FFN sublayers</p>
+        </div>
+        <div class="loop-col" id="col-verify">
+          <p class="mono col-head">VERIFY <span class="muted">proposal vs AR prediction</span></p>
+          <div class="verify-box" id="verify-box">
+            <p class="mono vkey"><span class="lp-dr">top: draft</span> · <span class="lp-ar">bottom: AR prediction</span></p>
+            <div class="verify-rows" id="verify-rows"></div>
+          </div>
+          <div class="commit-box" id="commit-box">
+            <span class="mono muted">COMMITTED THIS ROUND</span>
+            <b id="commit-n">–</b>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="loop-caption" id="loop-caption">&nbsp;</p>
+    <div class="loop-legend mono" aria-hidden="true">
+      <span><i class="lg-ar">ATTN</i>AR layer (frozen, g = 0)</span>
+      <span><i class="lg-dr">ATTN</i>draft layer (g = 1)</span>
+      <span><i class="lg-write"></i>AR layer writes its KV</span>
+      <span><i class="tok ctx">x</i>committed, in KV cache</span>
+      <span><i class="tok anchor">x</i>anchor, not cached yet</span>
+      <span><i class="tok mask">M</i>mask</span>
+      <span><i class="tok draft">x</i>proposal</span>
+      <span><i class="tok ok">x</i>accepted</span>
+      <span><i class="tok miss">x</i>first mismatch</span>
+      <span><i class="tok bad">x</i>discarded</span>
+      <span><i class="tok ver">x</i>AR token from the verifier</span>
+      <span><i class="lg-ffn">FFN</i>skipped FFN</span>
+      <span><i class="lg-read"></i>attention reads its own layer's KV</span>
+      <span><i class="lg-kv w"></i><i class="lg-kv k"></i><i class="lg-kv d"></i>new KV entries: written, kept, dropped</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="skipping">
+  <div class="sec-label"><span class="mono red">06 / LAYER + FFN SKIPPING</span><span class="mono muted">EVERY DRAFT LAYER READS ITS OWN KV.</span></div>
+  <h2 class="h2">Skip the <em>FFNs</em>.<br>Keep every <em>attention</em>.</h2>
+  <div class="two-col">
+    <p class="lead">Only attention reads the AR context KV. The FFN holds 78.3% of each layer's projection weights, and at small batch sizes those weights are reused across only 16 window positions.</p>
+    <p class="body">Layer skipping keeps layers 20–35, the late layers that matter most for drafting. FFN skipping groups them into eight layer pairs <span class="tex">\((20,21),\ldots,(34,35)\)</span> executed in order. Layer ℓ is attention-only; layer ℓ+1 runs in full. The draft reads context KV from twice as many AR layers as an eight-layer full draft, with the same number of FFNs.</p>
+  </div>
+
+  <div class="panel demo pair-demo">
+    <div class="pair-grid">
+      <div class="pair-svg-wrap" id="pair-svg-wrap"></div>
+      <div class="pair-text">
+        <p class="mono muted">ONE LAYER PAIR (ℓ, ℓ+1)</p>
+        <div class="eq" id="eq-pair">\[\begin{aligned}
+u_{\ell} &= h + a_{\ell}(h)\\
+u_{\ell+1} &= u_{\ell} + a_{\ell+1}(u_{\ell})\\
+h' &= u_{\ell+1} + \mathrm{FFN}_{\ell+1}\!\big(\mathrm{RMSNorm}_{\ell+1}(u_{\ell+1})\big)
+\end{aligned}\]</div>
+        <p class="body small">The only change from the original serial computation is the omitted FFN of layer ℓ. The adapter is trained with this modified computation.</p>
+        <div class="weight-bars">
+          <div class="wb-row"><span class="mono">All 36 layers</span><div class="wb"><i class="wb-attn" style="width:21.7%"></i><i class="wb-mlp" style="width:78.3%"></i></div><span class="mono">100%</span></div>
+          <div class="wb-row"><span class="mono">Layers 20–35</span><div class="wb"><i class="wb-attn" style="width:9.64%"></i><i class="wb-mlp" style="width:34.80%"></i><i class="wb-off" style="width:55.56%"></i></div><span class="mono">44.4%</span></div>
+          <div class="wb-row"><span class="mono">TriAD draft</span><div class="wb"><i class="wb-attn" style="width:9.64%"></i><i class="wb-mlp" style="width:17.40%"></i><i class="wb-saved" style="width:17.40%"></i><i class="wb-off" style="width:55.56%"></i></div><span class="mono red">27.0%</span></div>
+          <p class="mono small wb-note">Layer skipping keeps 44.4% of the weights. FFN skipping then reads <span class="red">39.1%</span> fewer than layers 20–35 in full.</p>
+          <p class="mono muted small"><i class="sw sw-attn"></i>attention <i class="sw sw-mlp"></i>FFN <i class="sw sw-saved"></i>skipped FFN <i class="sw sw-off"></i>skipped layer · projection weights read per pass, as a share of all 36 layers</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="evidence">
+  <div class="sec-label"><span class="mono red">07 / THE EVIDENCE</span><span class="mono muted">QWEN3-8B · ONE H200 · BATCH SIZE 1.</span></div>
+  <h2 class="h2">What does one backbone<br><em>buy you</em>?</h2>
+  <div class="two-col">
+    <p class="lead">Faster decoding than dedicated drafters, at a small training and drafting cost.</p>
+    <p class="body">All methods use the same Qwen3-8B target, prompts and generation limits within each temperature setting. Speedup is decode-phase speedup over AR decoding at the same temperature; τ counts committed tokens per verification round, including the additional AR token.</p>
+  </div>
+
+  <div class="panel demo">
+    <div class="demo-head">
+      <div>
+        <h3 class="demo-title">Is it faster than dedicated drafters?</h3>
+        <p class="demo-sub">Higher speedup and acceptance on all seven tasks.</p>
+      </div>
+      <div class="seg-group">
+        <div class="seg" role="tablist" id="speed-temp">
+          <button class="seg-btn is-on" data-t="T0" role="tab">T = 0</button>
+          <button class="seg-btn" data-t="T1" role="tab">T = 1</button>
+        </div>
+        <div class="seg" role="tablist" id="speed-metric">
+          <button class="seg-btn is-on" data-m="speedup" role="tab">Speedup</button>
+          <button class="seg-btn" data-m="tau" role="tab">τ</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap" id="speed-chart"></div>
+    <div class="legend mono"><span><i class="sw sw-eagle"></i>EAGLE-3</span><span><i class="sw sw-dflash"></i>DFlash</span><span><i class="sw sw-triad"></i>TriAD</span></div>
+  </div>
+
+  <div class="cost-grid">
+    <article class="panel cost"><p class="mono muted">ADAPTATION TOKENS</p><div class="cost-vs"><b class="red">15.7B</b><span>vs</span><b>300B</b></div><p>TriAD shallow-draft training vs Nemotron-Labs-Diffusion's joint AR–diffusion stage.</p></article>
+    <article class="panel cost"><p class="mono muted">TRAINABLE PARAMETERS</p><div class="cost-vs"><b class="red">289.7M</b><span>vs</span><b>1.05B</b></div><p>Final 16-layer TriAD draft vs the official DFlash drafter for Qwen3-8B.</p></article>
+    <article class="panel cost"><p class="mono muted">DRAFT FORWARD · GSM8K</p><div class="cost-vs"><b class="red">1.82 ms</b><span>vs</span><b>5.97 ms</b></div><p>Against Nemotron-Labs-Diffusion-8B, with τ = 9.51 vs 5.89 (Nemotron's reported value). CUDA graphs, one H200, BF16.</p></article>
+  </div>
+</section>
+
+<section class="section" id="research">
+  <div class="sec-label"><span class="mono red">08 / THE RESEARCH</span></div>
+  <div class="research-head">
+    <h2 class="h2">One model.<br><em>Three</em> ways to decode.</h2>
+    <a class="big-link" href="https://arxiv.org/abs/2612.29567">Paper <span aria-hidden="true">↗</span></a>
+  </div>
+  <p class="paper-title">TriAD: A Tri-Mode Autoregressive-Diffusion Language Model</p>
+  <p class="authors">
+    <span>Yong Liu<sup>1*</sup></span>, <span>Yeonjoon Jung<sup>1*</sup></span>, <span>Xiaoyou Wu<sup>1</sup></span>, <span>Yuxuan Lou<sup>2</sup></span>, <span>Scott Hoang<sup>3</sup></span>, <span>Ajay Jaiswal<sup>3</sup></span>, <span>Faith Ilhan<sup>3</sup></span>, <span>Han-byul Kim<sup>3</sup></span>, <span>Lauren Hannah<sup>3</sup></span>, <span>Richa Dixit<sup>3</sup></span>, <span>Minsik Cho<sup>3</sup></span>, <span>Cho-Jui Hsieh<sup>4</sup></span>, <span>Yingyan (Celine) Lin<sup>1</sup></span>
+  </p>
+  <p class="affil-list mono"><span><sup>1</sup> Georgia Tech</span><span><sup>2</sup> NUS</span><span><sup>3</sup> Apple</span><span><sup>4</sup> UCLA</span></p>
+  <p class="mono muted small">* Equal contribution.</p>
+  <div class="bibtex panel">
+    <div class="bib-head"><span class="mono">BibTeX</span><button class="btn small" id="copy-bib" type="button">Copy</button></div>
+<pre id="bib-text">@misc{liu2026triad,
+  title         = {TriAD: A Tri-Mode Autoregressive-Diffusion Language Model},
+  author        = {Yong Liu and Yeonjoon Jung and Xiaoyou Wu and Yuxuan Lou and
+                   Scott Hoang and Ajay Jaiswal and Faith Ilhan and Han-byul Kim and
+                   Lauren Hannah and Richa Dixit and Minsik Cho and Cho-Jui Hsieh and
+                   Yingyan Celine Lin},
+  year          = {2026},
+  eprint        = {2612.29567},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.29567}
+}</pre>
+  </div>
+</section>
+
+</main>
+
+<nav class="outline" id="outline" aria-label="Page outline">
+  <a href="#tr-demo"><b>01</b>Demo</a>
+  <a href="#overview"><b>02</b>Overview</a>
+  <a href="#finding"><b>03</b>Low-rank finding</a>
+  <a href="#modes"><b>04</b>Tri-mode</a>
+  <a href="#loop"><b>05</b>Self-speculation</a>
+  <a href="#skipping"><b>06</b>Layer + FFN skipping</a>
+  <a href="#evidence"><b>07</b>Evidence</a>
+  <a href="#research"><b>08</b>Research</a>
+</nav>
+
+<footer class="footer">
+  <a class="brand" href="#hero"><span>TRIAD</span></a>
+  <span class="mono muted">Page layout inspired by the Evolving Infra project page.</span>
+  <a class="mono" href="#hero">Back to top ↑</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/hero.js?v=20261220d" defer></script>
+<script src="js/modes.js?v=20261220d" defer></script>
+<script src="js/loop.js?v=20261220" defer></script>
+<script src="js/pair.js?v=20261220b" defer></script>
+<script src="js/rounds.js" defer></script>
+
+<script src="js/roles.js?v=20261220c" defer></script>
+<script src="js/triad.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/site.js" defer></script>
+</body>
+</html>
