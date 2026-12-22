@@ -5,8 +5,12 @@ in this order, with shard prefixes data / oci / chat.  Shards are linked, not co
 
 Usage: python merge_packed.py OUTPUT_DIR data=PACKED_DIR oci=PACKED_DIR chat=PACKED_DIR
 """
-import json, os, shutil, sys
+import hashlib, json, os, shutil, sys
 import pyarrow as pa
+
+
+def canonical(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
 def rows(path):
@@ -35,8 +39,11 @@ def main():
     manifest = json.load(open(f"{first}/fast_dllm_preprocessed_manifest.json"))
     manifest["dataset"]["num_rows"] = total
     manifest["source_path"] = " + ".join(f"{p}:{s}" for p, s in parts)
-    json.dump(manifest, open(f"{out}/fast_dllm_preprocessed_manifest.json", "w"), indent=2)
-    open(f"{out}/_SUCCESS", "w").close()
+    payload = canonical(manifest)  # the trainer checks _SUCCESS against the sha256 of these exact bytes
+    open(f"{out}/fast_dllm_preprocessed_manifest.json", "wb").write(payload)
+    open(f"{out}/_SUCCESS", "wb").write(canonical({"artifact_type": manifest["artifact_type"],
+                                                   "format_version": manifest["format_version"],
+                                                   "manifest_sha256": hashlib.sha256(payload).hexdigest()}))
     print("rows", total, counts)
 
 

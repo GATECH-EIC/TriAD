@@ -1,7 +1,7 @@
 # Build the "medium" mix dataset dir from existing tokenized shards via hard links (no re-tokenization).
 # data: 22 of 31 shards; v2code: all new shards x1; oci: 4 shards x1.5 (6); chat: 6 shards x1.5 (9).
 # Usage: python build_stage2_mix.py STAGE1_PACKED_DIR V2CODE_PACKED_DIR OUTPUT_DIR
-import json, os, sys, shutil, pyarrow as pa
+import hashlib, json, os, sys, shutil, pyarrow as pa
 G, C, OUT = sys.argv[1:4]
 FP = "planmmid20261207"
 os.makedirs(OUT, exist_ok=False)
@@ -36,6 +36,8 @@ man["dataset"]["num_rows"] = total
 man["dataset"]["fingerprint"] = FP
 man["source_path"] = ("plan M (medium mix, 2026-12-07): G data shards 22/31 (dropped " + str(sorted(drop)) +
     ") + v2 code re-tokenized x1 (planc_raw/planm_v2code.jsonl) + OCI shards x1.5 + PerfectBlend chat shards x1.5; arrow shards hard-linked")
-json.dump(man, open(f"{OUT}/fast_dllm_preprocessed_manifest.json", "w"), indent=2)
-open(f"{OUT}/_SUCCESS", "w").close()
+payload = (json.dumps(man, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+open(f"{OUT}/fast_dllm_preprocessed_manifest.json", "wb").write(payload)  # _SUCCESS holds the sha256 of these bytes
+open(f"{OUT}/_SUCCESS", "wb").write((json.dumps({"artifact_type": man["artifact_type"], "format_version": man["format_version"],
+    "manifest_sha256": hashlib.sha256(payload).hexdigest()}, sort_keys=True, indent=2) + "\n").encode())
 print("dropped data shards", sorted(drop)); print("rows", total, counts)

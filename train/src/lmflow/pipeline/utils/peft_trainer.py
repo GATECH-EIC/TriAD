@@ -37,6 +37,8 @@ def save_draft_training_config(model, folder):
     payload.update(
         format_version=1, cache_strategy=("shared_ar" if getattr(config, "draft_mask_pattern", "random_token") == "dflash_anchor" else "ar_history"), history_full_depth=True,
         history_adapter_enabled=False,
+        # fixed in this release (no gap-parallel layers, no progressive layer dropping); the evaluator checks them
+        draft_gap_parallel_layer=False, draft_progressive_drop_steps=0,
         base_model_name_or_path=getattr(config, "_name_or_path", ""),
         draft_depth_cursor=int(getattr(model, "_kv_reuse_depth_cursor", 0)),
     )
