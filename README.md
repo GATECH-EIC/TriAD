@@ -2,7 +2,7 @@
 
 # TriAD: A Tri-Mode Autoregressive-Diffusion Language Model
 
-**Yong Liu**<sup>1\*</sup>, **Yeonjoon Jung**<sup>1\*</sup>, Xiaoyou Wu<sup>1</sup>, Yuxuan Lou<sup>2</sup>, Scott Hoang<sup>3</sup>, Ajay Jaiswal<sup>3</sup>, Faith Ilhan<sup>3</sup>, Han-byul Kim<sup>3</sup>, Lauren Hannah<sup>3</sup>, Richa Dixit<sup>3</sup>, Minsik Cho<sup>3</sup>, Cho-Jui Hsieh<sup>4</sup>, Yingyan (Celine) Lin<sup>1</sup>
+**Yong Liu**<sup>1\*</sup>, **Yeonjoon Jung**<sup>1\*</sup>, Xiaoyou Wu<sup>1</sup>, Yuxuan Lou<sup>2</sup>, Duc Hoang<sup>3</sup>, Ajay Jaiswal<sup>3</sup>, Fatih Ilhan<sup>3</sup>, Han-Byul Kim<sup>3</sup>, Lauren Hannah<sup>3</sup>, Richa Dixit<sup>3</sup>, Minsik Cho<sup>3</sup>, Cho-Jui Hsieh<sup>4</sup>, Yingyan (Celine) Lin<sup>1</sup>
 
 <sup>1</sup>Georgia Institute of Technology &nbsp; <sup>2</sup>National University of Singapore &nbsp; <sup>3</sup>Apple &nbsp; <sup>4</sup>University of California, Los Angeles
 
@@ -151,7 +151,7 @@ stage 1 and 5.2B in stage 2. The full hyperparameters are in
 @misc{liu2026triad,
   title         = {TriAD: A Tri-Mode Autoregressive-Diffusion Language Model},
   author        = {Yong Liu and Yeonjoon Jung and Xiaoyou Wu and Yuxuan Lou and
-                   Scott Hoang and Ajay Jaiswal and Faith Ilhan and Han-byul Kim and
+                   Duc Hoang and Ajay Jaiswal and Fatih Ilhan and Han-Byul Kim and
                    Lauren Hannah and Richa Dixit and Minsik Cho and Cho-Jui Hsieh and
                    Yingyan Celine Lin},
   year          = {2026},
